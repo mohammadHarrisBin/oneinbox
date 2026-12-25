@@ -12,6 +12,11 @@ import { mapWhatsAppWebhook, waWindowState, isImageMime, extensionForMime } from
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_TEXT_CHARS = 4096;
+const PUBLIC_DEMO_TEXT = 'This is the public demo. Demo mode stays on and account setup is turned off here.';
+
+function envFlag(name) {
+  return ['1', 'true', 'yes', 'on'].includes(String(process.env[name] || '').trim().toLowerCase());
+}
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a), 'utf8');
@@ -29,7 +34,7 @@ export function saveUpload(uploadsDir, buffer, mime, originalName = '') {
   return { url: `/uploads/${storedName}`, fileName: storedName, name: originalName || storedName };
 }
 
-export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fetch } = {}) {
+export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fetch, publicDemo = envFlag('PUBLIC_DEMO') } = {}) {
   const uploadsDir = path.join(dataDir, 'uploads');
   const store = createStore(path.join(dataDir, 'oneinbox.db'));
   const demoInbox = createDemoInbox();
@@ -68,13 +73,18 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
 
   /* ----------------------------- helpers ----------------------------- */
 
-  const demoEnabled = () => store.getSetting('demo_enabled', null) !== '0';
+  // Public demo: demo mode is locked on, and account setup and the webhook are refused.
+  const demoEnabled = () => publicDemo || store.getSetting('demo_enabled', null) !== '0';
+
+  function refuseInPublicDemo(_req, res) {
+    return res.status(403).json({ error: PUBLIC_DEMO_TEXT, code: 'public_demo' });
+  }
 
   function buildState() {
     const tgToken = store.getSetting('telegram_bot_token', 'TELEGRAM_BOT_TOKEN').trim();
     const wa = whatsapp.config();
     return {
-      demo: { enabled: demoEnabled() },
+      demo: { enabled: demoEnabled(), publicDemo },
       connections: {
         telegram: {
           configured: Boolean(tgToken),
@@ -187,7 +197,7 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
   /* ----------------------------- health + state ----------------------------- */
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, name: 'OneInbox', time: new Date().toISOString() });
+    res.json({ ok: true, name: 'OneInbox', publicDemo, time: new Date().toISOString() });
   });
 
   app.get('/api/state', (_req, res) => {
@@ -351,6 +361,7 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
   /* ----------------------------- settings: demo + connections ----------------------------- */
 
   app.post('/api/settings/demo', (req, res) => {
+    if (publicDemo) return refuseInPublicDemo(req, res);
     if (typeof req.body?.enabled !== 'boolean') {
       return res.status(400).json({ error: 'Send { "enabled": true } or { "enabled": false }.' });
     }
@@ -359,6 +370,7 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
   });
 
   app.post('/api/connect/telegram', async (req, res) => {
+    if (publicDemo) return refuseInPublicDemo(req, res);
     try {
       const info = await telegram.connect(req.body?.token);
       if (!startPoller) telegram.stop();
@@ -373,12 +385,14 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
     }
   });
 
-  app.post('/api/disconnect/telegram', (_req, res) => {
+  app.post('/api/disconnect/telegram', (req, res) => {
+    if (publicDemo) return refuseInPublicDemo(req, res);
     telegram.disconnect();
     res.json({ state: buildState() });
   });
 
   app.post('/api/connect/whatsapp', async (req, res) => {
+    if (publicDemo) return refuseInPublicDemo(req, res);
     try {
       const info = await whatsapp.connect(req.body || {});
       res.json({ state: buildState(), info });
@@ -390,7 +404,8 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
     }
   });
 
-  app.post('/api/disconnect/whatsapp', (_req, res) => {
+  app.post('/api/disconnect/whatsapp', (req, res) => {
+    if (publicDemo) return refuseInPublicDemo(req, res);
     whatsapp.disconnect();
     res.json({ state: buildState() });
   });
@@ -398,6 +413,7 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
   /* ----------------------------- WhatsApp webhook ----------------------------- */
 
   app.get('/webhook/whatsapp', (req, res) => {
+    if (publicDemo) return res.status(403).type('text/plain').send('This is the public demo. The WhatsApp webhook is off.');
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
@@ -409,6 +425,7 @@ export function createApp({ rootDir, dataDir, startPoller = true, fetchImpl = fe
   });
 
   app.post('/webhook/whatsapp', (req, res) => {
+    if (publicDemo) return res.status(403).type('text/plain').send('This is the public demo. The WhatsApp webhook is off.');
     const cfg = whatsapp.config();
     if (cfg.appSecret) {
       const signature = req.get('x-hub-signature-256');

@@ -445,6 +445,7 @@ function WhatsAppCard({ state, onState }) {
 /* ----------------------------- page ----------------------------- */
 
 export default function Settings({ state, theme, onToggleTheme, onBack, onState, onToggleDemo, demoBusy }) {
+  const publicDemo = Boolean(state.demo.publicDemo);
   return (
     <div className="settings-page">
       <header className="settings-top">
@@ -468,39 +469,70 @@ export default function Settings({ state, theme, onToggleTheme, onBack, onState,
       <div className="settings-scroll">
         <div className="settings-inner">
           <div className="settings-intro">
-            <h2>Connect your accounts</h2>
+            <h2>{publicDemo ? 'OneInbox live demo' : 'Connect your accounts'}</h2>
             <p>
-              Follow the steps for Telegram, WhatsApp, or both. Tokens are saved on this server only and are never sent
-              to the browser. Demo mode shows sample chats until you switch it off.
+              {publicDemo
+                ? 'This is a public demo. It shows seven sample WhatsApp and Telegram chats with fake messages. Replies are simulated and stay on this server only. Account setup is turned off here.'
+                : 'Follow the steps for Telegram, WhatsApp, or both. Tokens are saved on this server only and are never sent to the browser. Demo mode shows sample chats until you switch it off.'}
             </p>
           </div>
 
-          <TelegramCard state={state} onState={onState} />
-          <WhatsAppCard state={state} onState={onState} />
+          {publicDemo ? (
+            <>
+              <section className="card">
+                <h2 className="card-h2">Demo mode is always on here</h2>
+                <p className="fineprint">
+                  This public copy runs in demo mode with no WhatsApp or Telegram tokens, so there is nothing to connect
+                  and no real message can arrive. To use your own bot or business number, run OneInbox on your machine:
+                  clone the repository, run <code>npm install &amp;&amp; npm run build &amp;&amp; npm start</code>, then open
+                  Settings on localhost and follow the steps for Telegram and WhatsApp.
+                </p>
+              </section>
 
-          <section className="card card-row">
-            <div>
-              <h2>Demo mode</h2>
-              <p>
-                Show sample WhatsApp and Telegram chats so you can try the inbox before connecting anything. Demo
-                replies stay on this server and are never sent to WhatsApp or Telegram. Turn it off to see only your
-                real chats.
-              </p>
-            </div>
-            <Switch checked={state.demo.enabled} onChange={onToggleDemo} disabled={demoBusy} label="Toggle demo mode" />
-          </section>
+              <section className="card">
+                <h2 className="card-h2">How your data is stored</h2>
+                <p className="fineprint">
+                  Demo replies and read marks live in server memory and reset when this free service sleeps or restarts.
+                  Files attached to a demo reply are deleted on restart too. Do not enter real or private information:
+                  anyone with the link can see this demo inbox.
+                </p>
+              </section>
+            </>
+          ) : (
+            <>
+              <TelegramCard state={state} onState={onState} />
+              <WhatsAppCard state={state} onState={onState} />
 
-          <section className="card">
-            <h2 className="card-h2">How your data is stored</h2>
-            <p className="fineprint">
-              Tokens and messages live in <code>data/oneinbox.db</code> (SQLite) in the folder where you run OneInbox.
-              Received files are saved in <code>data/uploads/</code>. If you prefer environment variables, copy{' '}
-              <code>.env.example</code> to <code>.env</code>; values saved on this page take priority. The{' '}
-              <code>data/</code> folder and <code>.env</code> are ignored by git, so they are never committed. The app
-              has no login screen: keep it on your own machine or put it behind a password-protected proxy before you
-              open it to the internet.
-            </p>
-          </section>
+              <section className="card card-row">
+                <div>
+                  <h2>Demo mode</h2>
+                  <p>
+                    Show sample WhatsApp and Telegram chats so you can try the inbox before connecting anything. Demo
+                    replies stay on this server and are never sent to WhatsApp or Telegram. Turn it off to see only
+                    your real chats.
+                  </p>
+                </div>
+                <Switch
+                  checked={state.demo.enabled}
+                  onChange={onToggleDemo}
+                  disabled={demoBusy}
+                  label="Toggle demo mode"
+                />
+              </section>
+
+              <section className="card">
+                <h2 className="card-h2">How your data is stored</h2>
+                <p className="fineprint">
+                  Tokens and messages live in <code>data/oneinbox.db</code> (SQLite) in the folder where you run
+                  OneInbox. Received files are saved in <code>data/uploads/</code>. If you prefer environment variables,
+                  copy <code>.env.example</code> to <code>.env</code>; values saved on this page take priority. The{' '}
+                  <code>data/</code> folder and <code>.env</code> are ignored by git, so they are never committed. The
+                  app has no login screen: keep it on your own machine or put it behind a password-protected proxy
+                  before you open it to the internet.
+                </p>
+              </section>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,26 @@
+# Render Blueprint: free web service (Node) for the OneInbox live demo.
+# One-click deploy: https://render.com/deploy?repo=https://github.com/mohammadHarrisBin/oneinbox
+# Or: Render Dashboard -> New -> Blueprint -> paste the public repo URL -> Deploy Blueprint.
+#
+# PUBLIC_DEMO=1 locks the service in demo mode: seven sample chats, simulated replies,
+# no account setup and no WhatsApp webhook. No tokens or secrets live in this repo.
+# The free plan has an ephemeral disk, so demo replies and read marks reset when the
+# service sleeps or restarts. No database add-on is needed for the public demo: the
+# sample chats live in server memory, and SQLite is only used for a scratch settings file.
+services:
+  - type: web
+    name: oneinbox
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.11.0
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: DATA_DIR
+        value: /tmp/oneinbox-data

@@ -75,6 +75,7 @@ export default function Sidebar({
   notice
 }) {
   const demoOn = Boolean(state?.demo?.enabled);
+  const publicDemo = Boolean(state?.demo?.publicDemo);
   const waLive = Boolean(state?.connections?.whatsapp?.configured);
   const tgLive = Boolean(state?.connections?.telegram?.configured);
   const noAccounts = !waLive && !tgLive;
@@ -163,12 +164,18 @@ export default function Sidebar({
         <div className="demo-banner">
           <span className="demo-dot" />
           <div className="demo-text">
-            <strong>Demo mode is on</strong>
+            <strong>{publicDemo ? 'Live demo — sample chats only' : 'Demo mode is on'}</strong>
             <span className="sub">
-              {noAccounts ? 'Sample chats only. Replies stay here.' : 'Sample chats are mixed with your real chats.'}
+              {publicDemo
+                ? 'This is a demo. Replies are simulated.'
+                : noAccounts
+                  ? 'Sample chats only. Replies stay here.'
+                  : 'Sample chats are mixed with your real chats.'}
             </span>
           </div>
-          <Switch checked={demoOn} onChange={onToggleDemo} disabled={demoBusy} label="Toggle demo mode" />
+          {!publicDemo && (
+            <Switch checked={demoOn} onChange={onToggleDemo} disabled={demoBusy} label="Toggle demo mode" />
+          )}
         </div>
       )}
 

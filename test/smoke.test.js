@@ -315,6 +315,68 @@ test('smoke: tokens are never sent to the browser', async () => {
   assert.equal(discTg.body.state.connections.telegram.configured, false);
 });
 
+test('smoke: public demo keeps demo mode on and blocks account setup and the webhook', async () => {
+  const demoDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oneinbox-public-demo-'));
+  const demoApp = createApp({ rootDir: process.cwd(), dataDir: demoDataDir, startPoller: false, publicDemo: true });
+  const demoServer = await new Promise((resolve) => {
+    const s = demoApp.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const demoBase = `http://127.0.0.1:${demoServer.address().port}`;
+  try {
+    const health = await (await fetch(demoBase + '/api/health')).json();
+    assert.equal(health.publicDemo, true);
+
+    const state = await (await fetch(demoBase + '/api/state')).json();
+    assert.equal(state.demo.enabled, true);
+    assert.equal(state.demo.publicDemo, true);
+    assert.equal(state.connections.telegram.configured, false);
+    assert.equal(state.connections.whatsapp.configured, false);
+
+    const chats = await (await fetch(demoBase + '/api/chats')).json();
+    assert.equal(chats.chats.length, 7);
+    assert.ok(chats.chats.every((c) => c.demo === true));
+
+    const blocked = [
+      ['/api/settings/demo', { enabled: false }],
+      ['/api/connect/telegram', { token: '123:not-a-real-token' }],
+      ['/api/connect/whatsapp', { phoneNumberId: '1', accessToken: 'x', verifyToken: 'y' }],
+      ['/api/disconnect/telegram', {}],
+      ['/api/disconnect/whatsapp', {}]
+    ];
+    for (const [url, body] of blocked) {
+      const res = await fetch(demoBase + url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      assert.equal(res.status, 403, url);
+      assert.equal((await res.json()).code, 'public_demo');
+    }
+
+    const hook = await fetch(demoBase + '/webhook/whatsapp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(hook.status, 403);
+
+    // Demo replies still work, and demo mode stays on after trying to switch it off.
+    const reply = await fetch(demoBase + '/api/chats/demo-wa-maya/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'Hello from the public demo' })
+    });
+    assert.equal(reply.status, 200);
+    assert.equal((await reply.json()).simulated, true);
+    const after = await (await fetch(demoBase + '/api/chats')).json();
+    assert.equal(after.chats.length, 7);
+  } finally {
+    await new Promise((resolve) => demoServer.close(resolve));
+    demoApp.locals.close();
+    fs.rmSync(demoDataDir, { recursive: true, force: true });
+  }
+});
+
 test('smoke: unknown API routes return JSON 404', async () => {
   const { status, body } = await getJson('/api/nope');
   assert.equal(status, 404);
