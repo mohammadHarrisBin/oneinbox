@@ -8,6 +8,20 @@ It uses the **official WhatsApp Cloud API from Meta** and the **official Telegra
 
 It runs on a small Node.js server with SQLite and serves a React web app. It starts in **Demo mode**, so you can try it right away without any tokens.
 
+## Live demo
+
+No hosted demo is published yet. You can put this repo's demo online in a few minutes on Render's free plan with the button below. It uses [`render.yaml`](render.yaml) and starts with `PUBLIC_DEMO=1`: seven sample chats, simulated replies, no tokens, no account setup and no database add-on.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/mohammadHarrisBin/oneinbox)
+
+1. Click the button above and sign in to Render with GitHub (no card needed).
+2. Choose **New → Blueprint**, paste `https://github.com/mohammadHarrisBin/oneinbox` as the public repo, and click **Deploy Blueprint**. The settings come from `render.yaml`; you do not need to add any secret.
+3. Wait for the first build. Render gives you an address like `https://oneinbox-xxxx.onrender.com`.
+
+Render's free plan sleeps after 15 minutes without visitors, so the first open can take up to a minute. Demo replies and read marks live in server memory and reset when the service sleeps or restarts. Because `PUBLIC_DEMO=1` is set, visitors cannot connect accounts or turn demo mode off. Nothing secret is stored in this repository.
+
+No Postgres is needed for the public demo: the sample chats are built in server memory, and the small SQLite file only holds scratch settings that reset on restart. For your own install with real chats, see [Configuration and secrets](#configuration-and-secrets).
+
 ## What it does
 
 - **One inbox** for WhatsApp and Telegram chats, newest first, each with a WhatsApp or Telegram badge.
@@ -70,6 +84,15 @@ Demo mode is on by default. It shows seven sample chats (four WhatsApp, three Te
 - Switch demo mode off with the toggle in the sidebar or on the Settings page. Real chats stay; sample chats disappear.
 - Requesting the page with demo mode off and no connected accounts shows an empty inbox with a link to Settings.
 
+### Public demo mode
+
+Set `PUBLIC_DEMO=1` to host a demo that visitors cannot change (the Render blueprint in this repo does this):
+
+- Demo mode is locked on. The sidebar banner says **Live demo — sample chats only**, and the toggle is hidden.
+- Account setup is turned off. The Telegram and WhatsApp connect and disconnect endpoints answer `403`, and the Settings page shows only the demo note. The WhatsApp webhook is off too.
+- Visitors can open the seven sample chats, search, filter, mark chats read, switch dark mode, and send simulated replies. Nothing is sent to WhatsApp or Telegram.
+- With `PUBLIC_DEMO` unset or `0`, OneInbox behaves like a normal self-hosted install.
+
 ## Connect Telegram (about 2 minutes, no public URL needed)
 
 1. Open Telegram and start a chat with [@BotFather](https://t.me/BotFather).
@@ -129,6 +152,7 @@ You can connect everything on the Settings page, or set values with environment 
 | `PORT` | HTTP port (default `3000`). |
 | `HOST` | Bind address (default `0.0.0.0`). |
 | `DATA_DIR` | Folder for SQLite and uploads (default `./data`). |
+| `PUBLIC_DEMO` | Set to `1` for a public demo: demo mode stays on, account setup and the WhatsApp webhook are turned off. The Render blueprint sets this. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token. |
 | `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp Cloud API phone number ID. |
 | `WHATSAPP_ACCESS_TOKEN` | WhatsApp Cloud API access token. |
@@ -142,7 +166,7 @@ Where secrets live:
 - `data/` and `.env` are in `.gitignore`, so they are never committed. There are no API keys in this repository.
 - Received and sent attachment copies are saved in `data/uploads/` with random file names. Uploads are served with `X-Content-Type-Options: nosniff` and a restrictive `Content-Security-Policy`.
 
-**Security note:** OneInbox has no login screen. It is meant to run on your own machine or behind a password-protected reverse proxy. If you put it on a public server, add authentication in front of it before you share the address.
+**Security note:** OneInbox has no login screen. It is meant to run on your own machine or behind a password-protected reverse proxy. If you put it on a public server, add authentication in front of it before you share the address. For a public demo with sample data only, set `PUBLIC_DEMO=1` instead: it locks demo mode on and turns account setup and the webhook off.
 
 ## Tests
 
@@ -151,7 +175,7 @@ npm test
 ```
 
 - `test/map.test.js` covers the pure message mapping: Telegram private, group and channel updates; photo picking, documents and voice notes; WhatsApp text, image, document, audio, location, button and interactive messages; phone number filtering; status callbacks; the 24-hour window helper; webhook signature checks.
-- `test/smoke.test.js` boots the real Express app on a temporary data folder and checks: health, fresh demo state, chat list filters and search, opening a chat and marking it read, demo replies, the closed-window block, the demo toggle, WhatsApp webhook verification, signed webhook delivery with duplicate protection, the real-chat reply block, JSON 404s and that tokens never appear in browser responses.
+- `test/smoke.test.js` boots the real Express app on a temporary data folder and checks: health, fresh demo state, chat list filters and search, opening a chat and marking it read, demo replies, the closed-window block, the demo toggle, WhatsApp webhook verification, signed webhook delivery with duplicate protection, the real-chat reply block, public demo mode (demo locked on, account setup and webhook refused, seven sample chats), JSON 404s and that tokens never appear in browser responses.
 
 The tests do not call Telegram or Meta. Live calls need your own tokens.
 
@@ -174,6 +198,7 @@ src/
   styles.css          light/dark theme tokens and responsive layout
 test/                 mapping tests + smoke check
 docs/                 README banner and screenshots
+render.yaml           Render Blueprint for the free public demo (PUBLIC_DEMO=1, no secrets)
 ```
 
 - The server exposes `/api/*` for the UI, `/webhook/whatsapp` for Meta, `/uploads/*` for stored files and `/demo/*` for demo assets. Everything else serves the built React app.
