@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f9f6e" />
+    <meta name="description" content="OneInbox puts WhatsApp and Telegram chats in one inbox. Self-hosted." />
+    <title>OneInbox — WhatsApp + Telegram in one inbox</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322c55e'/%3E%3Cstop offset='.55' stop-color='%2314b8a6'/%3E%3Cstop offset='1' stop-color='%232aabee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Cpath d='M9 13.5A3.5 3.5 0 0 1 12.5 10h11A3.5 3.5 0 0 1 27 13.5v6A3.5 3.5 0 0 1 23.5 23H17l-5 4v-4.2A3.5 3.5 0 0 1 9 19.5z' fill='%23fff'/%3E%3Ccircle cx='14.5' cy='16.6' r='1.35' fill='%230f9f6e'/%3E%3Ccircle cx='18.2' cy='16.6' r='1.35' fill='%230f9f6e'/%3E%3Ccircle cx='21.9' cy='16.6' r='1.35' fill='%230f9f6e'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('oneinbox-theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.dataset.theme = t;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
